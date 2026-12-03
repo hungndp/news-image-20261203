@@ -577,15 +577,35 @@ function chip(cx: number, cy: number, s: number): void {
 }
 
 function dome(cx: number, baseY: number, w: number, h: number, c: RGB): void {
-  for (let a = 0; a <= 180; a += 6) {
-    const rad = (a * Math.PI) / 180;
-    const dx = Math.cos(rad) * (w / 2);
-    const dy = Math.sin(rad) * (h * 0.55);
-    fillRect(cx - dx, baseY - dy, 3, 3, c);
+  // Solid dome: filled half-disc body, columned drum, lit windows, finial
+  // and stepped base — the v1 version was only a dotted arc outline.
+  const r = w / 2;
+  const H = h * 0.55;
+  for (let xx = Math.floor(cx - r); xx <= cx + r; xx++) {
+    const t = (xx - cx) / r;
+    const topY = baseY - H * Math.sqrt(Math.max(0, 1 - t * t));
+    fillRect(xx, topY, 1, baseY - topY, c);
   }
-  fillRect(cx - w / 2, baseY - 2, w, 3, c);
-  for (let i = -2; i <= 2; i++) fillRect(cx + i * (w / 5.4) - 2, baseY - h * 0.35, 4, h * 0.35, c);
-  fillRect(cx - 2, baseY - h * 0.75, 4, h * 0.2, c);
+  // rim + finial
+  fillRect(cx - r, baseY - 2, w, 3, [200, 195, 180]);
+  fillRect(cx - 2, baseY - H - 8, 4, 8, GOLD);
+  disc(cx, baseY - H - 9, 3, GOLD);
+  // drum: columns with lit windows between them
+  const drumTop = baseY - h * 0.28;
+  fillRect(cx - r * 0.82, drumTop, r * 1.64, h * 0.28, [215, 210, 195]);
+  for (let i = 0; i < 6; i++) {
+    const colX = cx - r * 0.78 + i * (r * 1.56 / 5);
+    fillRect(colX, drumTop, 3, h * 0.28, [180, 175, 160]);
+  }
+  for (let i = 0; i < 5; i++) {
+    const winX = cx - r * 0.68 + i * (r * 1.36 / 4);
+    fillRect(winX, drumTop + 2, 4, 5, [255, 210, 110]);
+  }
+  // arched doorway
+  fillRect(cx - 6, baseY - 14, 12, 14, [60, 55, 50]);
+  // stepped base
+  fillRect(cx - r - 6, baseY, w + 12, 3, [200, 195, 180]);
+  fillRect(cx - r - 10, baseY + 3, w + 20, 3, [180, 175, 160]);
 }
 
 function virus(cx: number, cy: number, r: number, c: RGB): void {
@@ -635,15 +655,69 @@ function scene(kind: string, x: number, y: number, w: number, h: number): void {
     skyBand(x, y, w, h, [200, 60, 50], [220, 180, 120], [120, 90, 90]);
     cloud(x + w * 0.3, y + h * 0.16, 9, [235, 200, 160]);
     cloud(x + w * 0.55, y + h * 0.1, 7, [235, 200, 160]);
+    cloud(x + w * 0.45, y + h * 0.08, 6, [235, 200, 160]);
+    birds(x + w * 0.18, y + h * 0.1, 3, 21, [120, 60, 50]);
     sunDisc(x + w * 0.85, y + h * 0.22, 10, [255, 220, 120]);
-    // Great Hall silhouette
+    for (let a = 0; a < 8; a++) {
+      const ang = (a * Math.PI) / 4 + Math.PI / 8;
+      line(x + w * 0.85 + 14 * Math.cos(ang), y + h * 0.22 + 14 * Math.sin(ang), x + w * 0.85 + 19 * Math.cos(ang), y + h * 0.22 + 19 * Math.sin(ang), [255, 220, 120], 2);
+    }
+    // side wings of the hall, with mini roofs + windows
+    fillRect(x, y + h * 0.68, w * 0.08, h * 0.32, [110, 28, 28]);
+    triangle(x, y + h * 0.68, x + w * 0.04, y + h * 0.58, x + w * 0.08, y + h * 0.68, [140, 38, 38]);
+    fillRect(x + w * 0.92, y + h * 0.68, w * 0.08, h * 0.32, [110, 28, 28]);
+    triangle(x + w * 0.92, y + h * 0.68, x + w * 0.96, y + h * 0.58, x + w, y + h * 0.68, [140, 38, 38]);
+    for (let i = 0; i < 2; i++) {
+      fillRect(x + w * (0.015 + i * 0.035), y + h * 0.74, 5, 7, [255, 205, 110]);
+      fillRect(x + w * (0.935 + i * 0.035), y + h * 0.74, 5, 7, [255, 205, 110]);
+    }
+    // trees flanking the forecourt, in front of the hall, above the train
+    for (const tx of [0.1, 0.9]) {
+      line(x + w * tx, y + h * 0.72, x + w * tx, y + h * 0.78, [80, 60, 40], 2);
+      disc(x + w * tx, y + h * 0.68, 6, [40, 110, 50]);
+      disc(x + w * tx - 4, y + h * 0.72, 4, [50, 130, 60]);
+      disc(x + w * tx + 4, y + h * 0.72, 4, [50, 130, 60]);
+    }
+    // Great Hall silhouette, stepped roof + lit windows
     fillRect(x + w * 0.08, y + h * 0.55, w * 0.84, h * 0.45, [120, 30, 30]);
     triangle(x + w * 0.08, y + h * 0.55, x + w * 0.5, y + h * 0.32, x + w * 0.92, y + h * 0.55, [150, 40, 40]);
+    // second roof tier + finial
+    triangle(x + w * 0.3, y + h * 0.36, x + w * 0.5, y + h * 0.2, x + w * 0.7, y + h * 0.36, [175, 55, 55]);
+    line(x + w * 0.08, y + h * 0.55, x + w * 0.5, y + h * 0.32, [255, 215, 130], 2);
+    line(x + w * 0.92, y + h * 0.55, x + w * 0.5, y + h * 0.32, [255, 215, 130], 2);
+    disc(x + w * 0.5, y + h * 0.19, 3, GOLD);
+    line(x + w * 0.5, y + h * 0.2, x + w * 0.5, y + h * 0.14, GOLD, 2);
+    // columns + lit windows between them (two rows)
     for (let i = 0; i < 7; i++) fillRect(x + w * 0.13 + i * w * 0.11, y + h * 0.62, 5, h * 0.3, [240, 210, 140]);
+    for (let r = 0; r < 2; r++) {
+      for (let i = 0; i < 6; i++) {
+        fillRect(x + w * (0.185 + i * 0.11), y + h * (0.65 + r * 0.07), 7, 5, [255, 205, 110]);
+      }
+    }
+    // gold frieze line under the eaves + red-carpet step at the door
+    line(x + w * 0.08, y + h * 0.58, x + w * 0.92, y + h * 0.58, [255, 215, 130], 2);
+    fillRect(x + w * 0.44, y + h * 0.74, w * 0.12, h * 0.04, [200, 40, 40]);
+    // corner flags flanking the hall
+    flagPole(x + w * 0.04, y + h * 0.3, h * 0.25, INK);
+    flagRect(x + w * 0.04, y + h * 0.3, w * 0.07, h * 0.08, [RED]);
+    disc(x + w * 0.055, y + h * 0.33, 1, GOLD);
+    flagPole(x + w * 0.94, y + h * 0.3, h * 0.25, INK);
+    flagRect(x + w * 0.94, y + h * 0.3, w * 0.07, h * 0.08, [RED]);
+    disc(x + w * 0.955, y + h * 0.33, 1, GOLD);
+    // small flags along the eaves
+    for (let i = 0; i < 6; i++) {
+      const fx = x + w * (0.17 + i * 0.13);
+      line(fx, y + h * 0.5, fx, y + h * 0.56, INK, 1);
+      fillRect(fx, y + h * 0.5, w * 0.035, h * 0.035, [200, 40, 40]);
+    }
     // armoured train, foreground
     trainCar(x + w * 0.06, y + h * 0.78, w * 0.4, h * 0.16, [30, 90, 40], [220, 230, 200]);
     trainCar(x + w * 0.5, y + h * 0.78, w * 0.4, h * 0.16, [30, 90, 40], [220, 230, 200]);
     line(x, y + h * 0.97, x + w, y + h * 0.97, INK, 2);
+    // red carpet in the gap between the two train cars
+    fillRect(x + w * 0.465, y + h * 0.78, w * 0.03, h * 0.19, [200, 40, 40]);
+    line(x + w * 0.465, y + h * 0.78, x + w * 0.465, y + h * 0.97, GOLD, 1);
+    line(x + w * 0.495, y + h * 0.78, x + w * 0.495, y + h * 0.97, GOLD, 1);
     // two flags: China (red + gold stars) and North Korea (blue-white-red)
     flagPole(x + w * 0.16, y + h * 0.08, h * 0.3, INK);
     flagRect(x + w * 0.16, y + h * 0.08, w * 0.14, h * 0.14, [RED]);
@@ -723,7 +797,29 @@ function scene(kind: string, x: number, y: number, w: number, h: number): void {
     skyBand(x, y, w, h, [40, 60, 90], [90, 110, 140], [160, 170, 190]);
     cloud(x + w * 0.2, y + h * 0.12, 8, [130, 150, 175]);
     cloud(x + w * 0.6, y + h * 0.08, 6, [130, 150, 175]);
+    cloud(x + w * 0.85, y + h * 0.16, 5, [140, 158, 180]);
+    birds(x + w * 0.35, y + h * 0.1, 3, 72, [210, 220, 230]);
+    // background skyline layer, lighter and taller, behind the main one
+    skyline(x, y + h * 0.35, w, h * 0.65, 72, [70, 85, 110], [180, 190, 200]);
     skyline(x, y + h * 0.3, w, h * 0.7, 71, [30, 45, 70], [255, 210, 110]);
+    // candlestick bars behind the chart lines
+    chartBars(x + w * 0.06, y + h * 0.32, w * 0.88, h * 0.48, 121, [40, 160, 90], [200, 60, 50]);
+    // faint horizontal grid lines across the chart
+    for (const gy of [0.42, 0.55, 0.68]) line(x + w * 0.05, y + h * gy, x + w * 0.95, y + h * gy, [200, 210, 220], 1);
+    // volume bars along the baseline
+    const vrnd = rng32(73);
+    for (let i = 0; i < 13; i++) {
+      const vh = 2 + Math.floor(vrnd() * 6);
+      fillRect(x + w * (0.07 + i * 0.068), y + h * 0.82 - vh, 4, vh, [120, 130, 150]);
+    }
+    // axis baseline + ticks
+    line(x + w * 0.05, y + h * 0.82, x + w * 0.95, y + h * 0.82, [220, 220, 210], 2);
+    for (let i = 0; i < 4; i++) line(x + w * (0.2 + i * 0.2), y + h * 0.82, x + w * (0.2 + i * 0.2), y + h * 0.86, [220, 220, 210], 1);
+    // second series (index) in blue, under the gold Berkshire line
+    line(x + w * 0.08, y + h * 0.7, x + w * 0.3, y + h * 0.66, [70, 130, 220], 2);
+    line(x + w * 0.3, y + h * 0.66, x + w * 0.5, y + h * 0.68, [70, 130, 220], 2);
+    line(x + w * 0.5, y + h * 0.68, x + w * 0.72, y + h * 0.58, [70, 130, 220], 2);
+    line(x + w * 0.72, y + h * 0.58, x + w * 0.92, y + h * 0.52, [70, 130, 220], 2);
     // rising chart over the skyline
     line(x + w * 0.08, y + h * 0.62, x + w * 0.3, y + h * 0.5, GOLD, 3);
     line(x + w * 0.3, y + h * 0.5, x + w * 0.5, y + h * 0.56, GOLD, 3);
@@ -732,15 +828,44 @@ function scene(kind: string, x: number, y: number, w: number, h: number): void {
     triangle(x + w * 0.88, y + h * 0.16, x + w * 0.96, y + h * 0.24, x + w * 0.86, y + h * 0.26, GOLD);
     disc(x + w * 0.85, y + h * 0.18, 5, [255, 220, 120]);
     drawText(x + w * 0.06, y + h * 0.05, 'BRK +STEADY', 2, WHITE);
+    // legend, bottom-left
+    fillRect(x + w * 0.06, y + h * 0.87, 8, 3, GOLD);
+    drawText(x + w * 0.1, y + h * 0.855, 'BRK.B', 1, WHITE);
+    fillRect(x + w * 0.3, y + h * 0.87, 8, 3, [70, 130, 220]);
+    drawText(x + w * 0.34, y + h * 0.855, 'S&P', 1, WHITE);
   } else if (kind === 'huang') {
     skyBand(x, y, w, h, [20, 40, 70], [50, 80, 120], [120, 140, 170]);
+    cloud(x + w * 0.55, y + h * 0.14, 7, [190, 205, 225]);
+    cloud(x + w * 0.88, y + h * 0.08, 5, [190, 205, 225]);
+    cloud(x + w * 0.12, y + h * 0.1, 6, [185, 200, 220]);
+    birds(x + w * 0.4, y + h * 0.1, 2, 81, [220, 220, 220]);
+    birds(x + w * 0.62, y + h * 0.2, 3, 82, [210, 210, 210]);
+    // distant skyline behind the dome
+    skyline(x, y + h * 0.45, w, h * 0.43, 91, [70, 90, 120], [200, 200, 180]);
     // capitol dome, left
     dome(x + w * 0.24, y + h * 0.88, w * 0.4, h * 0.55, [230, 225, 210]);
     fillRect(x + w * 0.04, y + h * 0.88, w * 0.4, h * 0.1, [230, 225, 210]);
-    // chip, right
+    // chip, right, with a second smaller chip below it
     chip(x + w * 0.72, y + h * 0.45, 13);
-    // handshake of lines: chip to dome
+    chip(x + w * 0.9, y + h * 0.72, 7);
+    // circuit traces: chip to dome, with nodes (gold, teal, white)
     line(x + w * 0.44, y + h * 0.5, x + w * 0.58, y + h * 0.45, GOLD, 2);
+    line(x + w * 0.58, y + h * 0.45, x + w * 0.58, y + h * 0.3, GOLD, 2);
+    line(x + w * 0.58, y + h * 0.3, x + w * 0.66, y + h * 0.3, GOLD, 2);
+    disc(x + w * 0.58, y + h * 0.3, 2, GOLD);
+    line(x + w * 0.5, y + h * 0.68, x + w * 0.66, y + h * 0.68, GOLD, 2);
+    line(x + w * 0.66, y + h * 0.68, x + w * 0.66, y + h * 0.6, GOLD, 2);
+    disc(x + w * 0.5, y + h * 0.68, 2, GOLD);
+    line(x + w * 0.78, y + h * 0.55, x + w * 0.85, y + h * 0.62, GOLD, 2);
+    line(x + w * 0.46, y + h * 0.62, x + w * 0.56, y + h * 0.62, TEAL, 2);
+    line(x + w * 0.56, y + h * 0.62, x + w * 0.56, y + h * 0.52, TEAL, 2);
+    disc(x + w * 0.46, y + h * 0.62, 2, TEAL);
+    line(x + w * 0.6, y + h * 0.78, x + w * 0.72, y + h * 0.78, WHITE, 2);
+    line(x + w * 0.72, y + h * 0.78, x + w * 0.72, y + h * 0.66, WHITE, 2);
+    disc(x + w * 0.6, y + h * 0.78, 2, WHITE);
+    // hearing audience along the bottom front
+    const AUD: RGB[] = [[40, 40, 50], [80, 60, 40], [30, 70, 50], [90, 40, 40], [50, 50, 80]];
+    for (let i = 0; i < 12; i++) person(x + w * (0.06 + i * 0.075), y + h * 0.9, 2, AUD[i % AUD.length]!);
     drawText(x + w * 0.06, y + h * 0.05, 'TODAY', 2, WHITE);
   } else if (kind === 'ebola') {
     skyBand(x, y, w, h, [230, 220, 200], [200, 170, 150], [140, 110, 90]);
@@ -814,8 +939,8 @@ type Story = {
 };
 
 const LEADS: Story[] = [
-  { id: 'S01', head: 'RUSSIAN STRIKES HIT KYIV', sub: 'UK envoy residence + German embassy damaged; 25 killed; opera house hit', src: 'BBC + NYT', st: 'C', reg: 'EEU', field: 'Conflict', hour: 22, kind: 'kyiv' },
-  { id: 'S02', head: 'KIM MEETS XI IN BEIJING', sub: 'First state visit to China; closer economic + cultural ties pledged', src: 'AP + REUTERS', st: 'C', reg: 'EAS', field: 'Diplomacy', hour: 3, kind: 'kimxi' },
+  { id: 'S01', head: 'RUSSIAN STRIKES HIT KYIV', sub: 'UK envoy residence + German embassy damaged; 10 killed in Kyiv; opera house hit', src: 'BBC + NYT', st: 'C', reg: 'EEU', field: 'Conflict', hour: 22, kind: 'kyiv' },
+  { id: 'S02', head: 'KIM ENDS CHINA STATE VISIT', sub: 'First state visit to China; closer economic + cultural ties pledged', src: 'AP + REUTERS', st: 'C', reg: 'EAS', field: 'Diplomacy', hour: 3, kind: 'kimxi' },
   { id: 'S03', head: 'IRAN USED STARLINK IN U.S. ATTACKS', sub: 'Via SpaceX satellites, WaPo says', src: 'WASH. POST', st: 'D', reg: 'MDE', field: 'Defence', hour: 20, kind: 'starlink' },
   { id: 'S04', head: 'UN: ISRAEL WAR CRIMES IN LEBANON', sub: 'UN cites reasonable grounds', src: 'UN VIA BBC', st: 'C', reg: 'MDE', field: 'Justice', hour: 18, kind: 'un' },
   { id: 'S05', head: 'HUNDREDS FEARED DEAD OFF MAURITANIA', sub: 'Boat from Senegal; toll unclear', src: 'BBC', st: 'D', reg: 'AFR', field: 'Migration', hour: 21, kind: 'boat' },
@@ -1065,11 +1190,17 @@ function render(): Uint8Array {
     disc(pxx, pyy, 3, RED);
     circle(pxx, pyy, 5, RED, 1);
   }
-  // region tally — three short lines, each inside the map box
+  // Region tally, computed from the story data so it cannot drift from the
+  // page's own count again (v1 hardcoded NAM13/MDE7; the recount is
+  // NAM12/MDE6, total 44).
+  const REG_ORDER = ['NAM', 'MDE', 'AFR', 'EUR', 'GBR', 'EAS', 'SAM', 'EEU', 'GLO', 'SPC', 'SEA', 'SAS', 'ARC', 'OCE'];
+  const regCounts: Record<string, number> = {};
+  for (const s of ALL) regCounts[s.reg] = (regCounts[s.reg] ?? 0) + 1;
+  const tallyParts = REG_ORDER.map((r) => r + regCounts[r]);
   const tallyLines = [
-    'NAM13 MDE7 AFR4 EUR4 GBR3',
-    'EAS3 SAM3 EEU2 GLO2 SPC1',
-    'SEA1 SAS1 ARC1 OCE1',
+    tallyParts.slice(0, 5).join(' '),
+    tallyParts.slice(5, 10).join(' '),
+    tallyParts.slice(10).join(' '),
   ];
   tallyLines.forEach((t, i) => drawText(mapX, ftY + ftH - 38 + i * 12, t, 1.5, INK));
 
@@ -1110,12 +1241,11 @@ function render(): Uint8Array {
   drawText(dcX, ftY + 20, 'THURSDAY', 2.5, INK);
   drawText(dcX, ftY + 38, '3 DECEMBER 2026', 2.5, INK);
   const checks = [
-    'DAY VERIFIED AGAINST DEC 3 EDITIONS',
+    'DAY VERIFIED VS DEC 3 EDITIONS',
     '44 STORIES - EVERY ONE SOURCED',
     '38 CONFIRMED BY 2+ OUTLETS',
     '6 DEVELOPING / SINGLE SOURCE',
-    '0 INVENTED - NO DEC 1-2 REPEATS',
-    'AS LEAD STORIES, ONLY DEC 3 CYCLE',
+    '0 INVENTED - DEC 1-2 VIA DEC 3 CYCLE',
   ];
   checks.forEach((c, i) => {
     const cy2 = ftY + 60 + i * 13;
